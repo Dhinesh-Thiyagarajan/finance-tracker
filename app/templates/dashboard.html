@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Finance Tracker{% endblock %}
+
+{% block extra_styles %}
+.page-header {
+  margin-bottom: 2rem;
+}
+.page-header h2 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stat-card .label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-card .value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.stat-card .icon {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 0.25rem;
+}
+
+.income-card .icon { background: #4ade8022; color: var(--income); }
+.expense-card .icon { background: #f8717122; color: var(--expense); }
+.balance-card .icon { background: #6c63ff22; color: var(--accent); }
+.tx-card .icon { background: #06b6d422; color: #67e8f9; }
+
+.income-card .value { color: var(--income); }
+.expense-card .value { color: var(--expense); }
+.balance-card .value { color: var(--accent); }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.section-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text);
+}
+
+.category-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.category-row:last-child { border-bottom: none; }
+
+.category-bar-wrap { flex: 1; margin: 0 1rem; }
+
+.category-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.category-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.recent-tx { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  background: var(--surface2);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.tx-row .tx-info { display: flex; flex-direction: column; gap: 0.15rem; }
+.tx-row .tx-cat { font-weight: 500; }
+.tx-row .tx-date { font-size: 0.75rem; color: var(--muted); }
+.tx-row .tx-amount { font-weight: 600; }
+.tx-row .tx-amount.income { color: var(--income); }
+.tx-row .tx-amount.expense { color: var(--expense); }
+
+.monthly-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.monthly-table th {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+}
+.monthly-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.monthly-table tr:last-child td { border-bottom: none; }
+.monthly-table .pos { color: var(--income); }
+.monthly-table .neg { color: var(--expense); }
+
+.empty { color: var(--muted); font-size: 0.875rem; text-align: center; padding: 2rem; }
+{% endblock %}
+
+{% block content %}
+<div class="container page-enter">
+  <div class="page-header">
+    <h2>Dashboard</h2>
+    <p>Welcome back, {{ user.username }}. Here's your financial overview.</p>
+  </div>
+
+  {% if budget_alerts %}
+  <div style="margin-bottom:1.5rem; display:flex; flex-direction:column; gap:0.5rem;">
+    {% for alert in budget_alerts %}
+    <div style="background:{% if alert.pct >= 100 %}#f8717122{% else %}#f59e0b22{% endif %}; border:1px solid {% if alert.pct >= 100 %}#f8717144{% else %}#f59e0b44{% endif %}; border-radius:8px; padding:0.65rem 1rem; font-size:0.85rem; display:flex; align-items:center; justify-content:space-between;">
+      <span>{% if alert.pct >= 100 %}🔴{% else %}🟡{% endif %} <strong>{{ alert.category }}</strong> — ₹{{ "%.2f"|format(alert.spent) }} of ₹{{ "%.2f"|format(alert.limit) }} budget used ({{ alert.pct }}%)</span>
+      {% if user.role == 'admin' %}<a href="/ui/budgets" style="font-size:0.78rem; color:var(--accent)">Manage →</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="stats-grid stagger">
+    <div class="stat-card income-card">
+      <div class="icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <div class="label">Total Income</div>
+      <div class="value" data-count="{{ summary.total_income|int }}" data-prefix="₹">₹{{ "%.2f"|format(summary.total_income) }}</div>
+    </div>
+    <div class="stat-card expense-card">
+      <div class="icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+      </div>
+      <div class="label">Total Expenses</div>
+      <div class="value" data-count="{{ summary.total_expenses|int }}" data-prefix="₹">₹{{ "%.2f"|format(summary.total_expenses) }}</div>
+    </div>
+    <div class="stat-card balance-card">
+      <div class="icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      <div class="label">Balance</div>
+      <div class="value" data-count="{{ summary.balance|int }}" data-prefix="₹">₹{{ "%.2f"|format(summary.balance) }}</div>
+    </div>
+    <div class="stat-card tx-card">
+      <div class="icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      </div>
+      <div class="label">Transactions</div>
+      <div class="value" style="color:var(--text)" data-count="{{ total_tx_count }}" data-suffix="">{{ total_tx_count }}</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">Category Breakdown</div>
+      {% if summary.by_category %}
+        {% set max_val = summary.by_category[0].total %}
+        {% for cat in summary.by_category %}
+        <div class="category-row">
+          <span style="min-width:90px">{{ cat.category }}</span>
+          <div class="category-bar-wrap">
+            <div class="category-bar">
+              <div class="category-bar-fill" style="width: {{ (cat.total / max_val * 100)|int }}%"></div>
+            </div>
+          </div>
+          <span style="color:var(--muted); min-width:80px; text-align:right">₹{{ "%.2f"|format(cat.total) }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty">No data yet</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="section-title">Recent Transactions</div>
+      <div class="recent-tx">
+        {% if summary.recent_transactions %}
+          {% for tx in summary.recent_transactions %}
+          <div class="tx-row">
+            <div class="tx-info">
+              <span class="tx-cat">{{ tx.category }}</span>
+              <span class="tx-date">{{ tx.date }} {% if tx.notes %}&middot; {{ tx.notes[:30] }}{% endif %}</span>
+            </div>
+            <span class="tx-amount {{ tx.type }}">
+              {% if tx.type == 'income' %}+{% else %}-{% endif %}₹{{ "%.2f"|format(tx.amount) }}
+            </span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty">No transactions yet</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Monthly Summary</div>
+    {% if summary.monthly_totals %}
+    <table class="monthly-table">
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th>Income</th>
+          <th>Expenses</th>
+          <th>Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in summary.monthly_totals|reverse %}
+        <tr>
+          <td>{{ m.year }}-{{ "%02d"|format(m.month) }}</td>
+          <td class="pos">+₹{{ "%.2f"|format(m.income) }}</td>
+          <td class="neg">-₹{{ "%.2f"|format(m.expenses) }}</td>
+          <td class="{% if m.balance >= 0 %}pos{% else %}neg{% endif %}">₹{{ "%.2f"|format(m.balance) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">No monthly data yet</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

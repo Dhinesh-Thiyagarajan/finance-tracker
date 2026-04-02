@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Reports — Finance Tracker{% endblock %}
+
+{% block extra_styles %}
+.page-header { margin-bottom: 1.5rem; }
+.page-header h2 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+.filter-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.filter-group { display: flex; flex-direction: column; gap: 0.3rem; }
+.filter-group label { font-size: 0.7rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.filter-group input {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.45rem 0.75rem; color: var(--text); font-size: 0.85rem;
+  font-family: inherit; outline: none; transition: border-color 0.2s;
+}
+.filter-group input:focus { border-color: var(--accent); }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.compare-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+}
+
+.compare-card .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
+.compare-card .value { font-size: 1.4rem; font-weight: 700; }
+.compare-card .change { font-size: 0.78rem; margin-top: 0.25rem; }
+.up { color: var(--income); }
+.down { color: var(--expense); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.section-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; }
+
+.pnl-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.pnl-table th {
+  text-align: left; padding: 0.5rem 0.75rem;
+  color: var(--muted); font-size: 0.72rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+}
+.pnl-table td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
+.pnl-table tr:last-child td { border-bottom: none; font-weight: 600; background: var(--surface2); }
+.pos { color: var(--income); }
+.neg { color: var(--expense); }
+
+/* Sparkline */
+.sparkline-wrap { display: flex; align-items: flex-end; gap: 3px; height: 80px; }
+.spark-bar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 2px; opacity: 0.8; }
+.spark-labels { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--muted); margin-top: 4px; }
+
+.export-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+}
+.export-bar p { font-size: 0.875rem; color: var(--muted); }
+{% endblock %}
+
+{% block content %}
+<div class="container page-enter">
+  <div class="page-header">
+    <h2>Financial Reports</h2>
+    <p>Period analysis, P&amp;L breakdown, and period-over-period comparison</p>
+  </div>
+
+  <form method="get" action="/ui/reports">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>From</label>
+        <input type="date" name="start_date" value="{{ start_date }}" />
+      </div>
+      <div class="filter-group">
+        <label>To</label>
+        <input type="date" name="end_date" value="{{ end_date }}" />
+      </div>
+      <button type="submit" class="btn btn-primary">Apply</button>
+      <a href="/ui/reports" class="btn btn-ghost">Reset</a>
+    </div>
+  </form>
+
+  <div class="export-bar">
+    <p>Export this period's transactions as CSV</p>
+    <a href="/ui/export/csv?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-ghost">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download CSV
+    </a>
+  </div>
+
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="label">Period Income</div>
+      <div class="value pos">₹{{ "%.2f"|format(total_income) }}</div>
+      <div class="change {% if income_change >= 0 %}up{% else %}down{% endif %}">
+        {% if income_change >= 0 %}▲{% else %}▼{% endif %} ₹{{ "%.2f"|format(income_change|abs) }} vs prev period
+      </div>
+    </div>
+    <div class="compare-card">
+      <div class="label">Period Expenses</div>
+      <div class="value neg">₹{{ "%.2f"|format(total_expense) }}</div>
+      <div class="change {% if expense_change <= 0 %}up{% else %}down{% endif %}">
+        {% if expense_change >= 0 %}▲{% else %}▼{% endif %} ₹{{ "%.2f"|format(expense_change|abs) }} vs prev period
+      </div>
+    </div>
+    <div class="compare-card">
+      <div class="label">Net</div>
+      <div class="value {% if net >= 0 %}pos{% else %}neg{% endif %}">₹{{ "%.2f"|format(net) }}</div>
+    </div>
+    <div class="compare-card">
+      <div class="label">Prev Period Income</div>
+      <div class="value" style="color:var(--muted)">₹{{ "%.2f"|format(prev_income) }}</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">Category P&amp;L</div>
+      <table class="pnl-table">
+        <thead>
+          <tr><th>Category</th><th>Income</th><th>Expense</th><th>Net</th></tr>
+        </thead>
+        <tbody>
+          {% for row in pnl_rows %}
+          <tr>
+            <td>{{ row.category }}</td>
+            <td class="pos">{% if row.income %}+₹{{ "%.2f"|format(row.income) }}{% else %}—{% endif %}</td>
+            <td class="neg">{% if row.expense %}-₹{{ "%.2f"|format(row.expense) }}{% else %}—{% endif %}</td>
+            <td class="{% if row.net >= 0 %}pos{% else %}neg{% endif %}">₹{{ "%.2f"|format(row.net) }}</td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <td>Total</td>
+            <td class="pos">+₹{{ "%.2f"|format(total_income) }}</td>
+            <td class="neg">-₹{{ "%.2f"|format(total_expense) }}</td>
+            <td class="{% if net >= 0 %}pos{% else %}neg{% endif %}">₹{{ "%.2f"|format(net) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Daily Spend — {{ start_date }} to {{ end_date }}</div>
+      {% if daily_data %}
+        {% set max_daily = namespace(val=1) %}
+        {% for d in daily_data %}{% if d.amount > max_daily.val %}{% set max_daily.val = d.amount %}{% endif %}{% endfor %}
+        <div class="sparkline-wrap">
+          {% for d in daily_data %}
+          <div class="spark-bar" style="height:{{ (d.amount / max_daily.val * 75)|int }}px" title="{{ d.date }}: ₹{{ d.amount }}"></div>
+          {% endfor %}
+        </div>
+        <div class="spark-labels">
+          <span>{{ daily_data[0].date }}</span>
+          <span>{{ daily_data[-1].date }}</span>
+        </div>
+      {% else %}
+        <div style="color:var(--muted); font-size:0.875rem; padding:2rem; text-align:center">No expense data for this period</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

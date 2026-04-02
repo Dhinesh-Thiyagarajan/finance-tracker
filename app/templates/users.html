@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Users — Finance Tracker{% endblock %}
+
+{% block extra_styles %}
+.page-header { margin-bottom: 1.5rem; }
+.page-header h2 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+
+thead th {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 0.85rem 1rem; vertical-align: middle; }
+
+.role-select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.role-select:focus { border-color: var(--accent); }
+{% endblock %}
+
+{% block content %}
+<div class="container page-enter">
+  <div class="page-header">
+    <h2>Users</h2>
+    <p>Manage user roles and access levels</p>
+  </div>
+
+  {% if flash %}
+  <div class="flash flash-{{ flash.type }}">{{ flash.message }}</div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="color:var(--muted)">{{ u.id }}</td>
+          <td><strong>{{ u.username }}</strong> {% if u.id == user.id %}<span style="font-size:0.7rem;color:var(--muted)">(you)</span>{% endif %}</td>
+          <td style="color:var(--muted)">{{ u.email }}</td>
+          <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+          <td style="color:var(--muted)">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+          <td>
+            {% if u.id != user.id %}
+            <form method="post" action="/ui/users/{{ u.id }}/role" style="display:inline-flex; gap:0.5rem; align-items:center">
+              <select name="role" class="role-select">
+                <option value="viewer" {% if u.role == 'viewer' %}selected{% endif %}>Viewer</option>
+                <option value="analyst" {% if u.role == 'analyst' %}selected{% endif %}>Analyst</option>
+                <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+              </select>
+              <button type="submit" class="btn btn-ghost btn-sm">Update</button>
+            </form>
+            {% else %}
+            <span style="color:var(--muted); font-size:0.8rem">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Insights — Finance Tracker{% endblock %}
+
+{% block extra_styles %}
+.page-header { margin-bottom: 1.5rem; }
+.page-header h2 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+}
+
+.stat-card .label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.4rem;
+}
+
+.stat-card .value { font-size: 1.6rem; font-weight: 700; }
+.stat-card .sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+@media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.section-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; }
+
+/* Bar chart */
+.bar-chart { display: flex; flex-direction: column; gap: 0.75rem; }
+.bar-row { display: flex; align-items: center; gap: 0.75rem; font-size: 0.82rem; }
+.bar-label { min-width: 80px; color: var(--muted); }
+.bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; }
+.bar-val { min-width: 70px; text-align: right; font-weight: 500; }
+
+/* Trend chart */
+.trend-chart { display: flex; align-items: flex-end; gap: 0.5rem; height: 120px; padding-top: 1rem; }
+.trend-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.trend-bars { display: flex; gap: 2px; align-items: flex-end; height: 90px; }
+.trend-bar { width: 14px; border-radius: 3px 3px 0 0; min-height: 2px; }
+.trend-bar.income { background: var(--income); opacity: 0.8; }
+.trend-bar.expense { background: var(--expense); opacity: 0.8; }
+.trend-label { font-size: 0.65rem; color: var(--muted); }
+
+/* Biggest tx */
+.big-tx-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface2);
+  border-radius: 8px;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+}
+.big-tx-row .cat { font-weight: 500; }
+.big-tx-row .date { font-size: 0.75rem; color: var(--muted); }
+.big-tx-row .amt { font-weight: 600; }
+.amt.income { color: var(--income); }
+.amt.expense { color: var(--expense); }
+
+/* Savings ring */
+.savings-wrap { display: flex; align-items: center; gap: 1.5rem; }
+.ring-svg { flex-shrink: 0; }
+.savings-info .big { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.savings-info .sub { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+
+.legend { display: flex; gap: 1rem; margin-top: 0.75rem; font-size: 0.78rem; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+{% endblock %}
+
+{% block content %}
+<div class="container page-enter">
+  <div class="page-header">
+    <h2>Spending Insights</h2>
+    <p>Understand your financial patterns at a glance</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">This Month Income</div>
+      <div class="value" style="color:var(--income)">₹{{ "%.0f"|format(this_month_inc) }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">This Month Expenses</div>
+      <div class="value" style="color:var(--expense)">₹{{ "%.0f"|format(this_month_exp) }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Savings Rate</div>
+      <div class="value" style="color:var(--accent)">{{ savings_rate }}%</div>
+      <div class="sub">of income saved this month</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Top Expense Category</div>
+      <div class="value" style="font-size:1.2rem; color:var(--text)">{{ top_cats[0][0] if top_cats else '—' }}</div>
+      <div class="sub">₹{{ "%.2f"|format(top_cats[0][1]) if top_cats else '0' }} total</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">Top 5 Expense Categories</div>
+      {% set max_cat = top_cats[0][1] if top_cats else 1 %}
+      <div class="bar-chart">
+        {% for cat, total in top_cats %}
+        <div class="bar-row">
+          <span class="bar-label">{{ cat }}</span>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:{{ (total/max_cat*100)|int }}%; background: hsl({{ loop.index0 * 50 + 200 }}, 70%, 60%)"></div>
+          </div>
+          <span class="bar-val">₹{{ "%.0f"|format(total) }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Income vs Expenses — Last 6 Months</div>
+      {% set max_trend = namespace(val=1) %}
+      {% for m in monthly_trend %}
+        {% if m.income > max_trend.val %}{% set max_trend.val = m.income %}{% endif %}
+        {% if m.expenses > max_trend.val %}{% set max_trend.val = m.expenses %}{% endif %}
+      {% endfor %}
+      <div class="trend-chart">
+        {% for m in monthly_trend %}
+        <div class="trend-group">
+          <div class="trend-bars">
+            <div class="trend-bar income" style="height:{{ (m.income / max_trend.val * 85)|int }}px" title="Income ₹{{ m.income }}"></div>
+            <div class="trend-bar expense" style="height:{{ (m.expenses / max_trend.val * 85)|int }}px" title="Expenses ₹{{ m.expenses }}"></div>
+          </div>
+          <span class="trend-label">{{ m.label[5:] }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:var(--income)"></span>Income</span>
+        <span><span class="legend-dot" style="background:var(--expense)"></span>Expenses</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">Largest Transactions</div>
+      {% for tx in biggest %}
+      <div class="big-tx-row">
+        <div>
+          <div class="cat">{{ tx.category }}</div>
+          <div class="date">{{ tx.date }}{% if tx.notes %} · {{ tx.notes[:30] }}{% endif %}</div>
+        </div>
+        <span class="amt {{ tx.type }}">
+          {% if tx.type == 'income' %}+{% else %}-{% endif %}₹{{ "%.2f"|format(tx.amount) }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="section-title">Savings Rate This Month</div>
+      <div class="savings-wrap">
+        <svg class="ring-svg" width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="var(--accent)" stroke-width="10"
+            stroke-dasharray="{{ (savings_rate if savings_rate > 0 else 0) * 2.51327 }} 251.327"
+            stroke-dashoffset="62.83" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+          <text x="50" y="55" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="700">{{ savings_rate }}%</text>
+        </svg>
+        <div class="savings-info">
+          <div class="big">{{ savings_rate }}%</div>
+          <div class="sub">saved this month</div>
+          <div style="margin-top:0.75rem; font-size:0.82rem; color:var(--muted)">
+            Income: <span style="color:var(--income)">₹{{ "%.2f"|format(this_month_inc) }}</span><br>
+            Spent: <span style="color:var(--expense)">₹{{ "%.2f"|format(this_month_exp) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

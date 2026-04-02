@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block title %}Transactions — Finance Tracker{% endblock %}
+
+{% block extra_styles %}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.page-header h2 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+.filters {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.filter-group { display: flex; flex-direction: column; gap: 0.3rem; }
+
+.filter-group label {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.filter-group input,
+.filter-group select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+  min-width: 130px;
+}
+
+.filter-group input:focus,
+.filter-group select:focus { border-color: var(--accent); }
+
+.filter-group select option { background: var(--surface); }
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+
+thead th {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+
+tbody td { padding: 0.8rem 1rem; vertical-align: middle; }
+
+.type-badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.type-income { background: #4ade8022; color: var(--income); border: 1px solid #4ade8044; }
+.type-expense { background: #f8717122; color: var(--expense); border: 1px solid #f8717144; }
+
+.amount-income { color: var(--income); font-weight: 600; }
+.amount-expense { color: var(--expense); font-weight: 600; }
+
+.notes-cell { color: var(--muted); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.actions { display: flex; gap: 0.4rem; }
+
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--muted);
+}
+
+.empty-state svg { margin-bottom: 1rem; opacity: 0.4; }
+.empty-state p { font-size: 0.9rem; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+}
+
+.modal h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.5rem; }
+
+.form-group { margin-bottom: 1rem; }
+
+.form-group label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--accent); }
+
+.form-group textarea { resize: vertical; min-height: 70px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+.modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+.close-btn {
+  position: absolute;
+  top: 1rem; right: 1rem;
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  font-size: 1.2rem; line-height: 1;
+}
+
+.close-btn:hover { color: var(--text); }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.pagination-btns { display: flex; gap: 0.5rem; }
+{% endblock %}
+
+{% block content %}
+<div class="container page-enter">
+  <div class="page-header">
+    <div>
+      <h2>Transactions</h2>
+      <p>Manage and filter your financial records</p>
+    </div>
+    {% if user.role == 'admin' %}
+    <button class="btn btn-primary" onclick="openModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Transaction
+    </button>
+    {% endif %}
+  </div>
+
+  {% if flash %}
+  <div class="flash flash-{{ flash.type }}">{{ flash.message }}</div>
+  {% endif %}
+
+  <form method="get" action="/ui/transactions">
+    <div class="filters">
+      <div class="filter-group">
+        <label>Type</label>
+        <select name="tx_type">
+          <option value="">All Types</option>
+          <option value="income" {% if filters.tx_type == 'income' %}selected{% endif %}>Income</option>
+          <option value="expense" {% if filters.tx_type == 'expense' %}selected{% endif %}>Expense</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Category</label>
+        <input type="text" name="category" placeholder="e.g. Salary" value="{{ filters.category or '' }}" />
+      </div>
+      <div class="filter-group">
+        <label>From</label>
+        <input type="date" name="start_date" value="{{ filters.start_date or '' }}" />
+      </div>
+      <div class="filter-group">
+        <label>To</label>
+        <input type="date" name="end_date" value="{{ filters.end_date or '' }}" />
+      </div>
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="/ui/transactions" class="btn btn-ghost">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if transactions %}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Notes</th>
+          {% if user.role == 'admin' %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td style="color:var(--muted)">{{ tx.id }}</td>
+          <td>{{ tx.date }}</td>
+          <td><strong>{{ tx.category }}</strong></td>
+          <td><span class="type-badge type-{{ tx.type }}">{{ tx.type }}</span></td>
+          <td class="amount-{{ tx.type }}">
+            {% if tx.type == 'income' %}+{% else %}-{% endif %}₹{{ "%.2f"|format(tx.amount) }}
+          </td>
+          <td class="notes-cell">{{ tx.notes or '—' }}</td>
+          {% if user.role == 'admin' %}
+          <td>
+            <div class="actions">
+              <button class="btn btn-ghost btn-sm" onclick='openEditModal({{ tx|tojson }})'>Edit</button>
+              <form method="post" action="/ui/transactions/{{ tx.id }}/delete" style="display:inline" onsubmit="return confirm('Delete this transaction?')">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span>Showing {{ transactions|length }} records</span>
+      <div class="pagination-btns">
+        {% if skip > 0 %}
+        <a href="/ui/transactions?skip={{ [skip-limit, 0]|max }}&limit={{ limit }}{% if filters.tx_type %}&tx_type={{ filters.tx_type }}{% endif %}{% if filters.category %}&category={{ filters.category }}{% endif %}" class="btn btn-ghost btn-sm">← Prev</a>
+        {% endif %}
+        {% if transactions|length == limit %}
+        <a href="/ui/transactions?skip={{ skip+limit }}&limit={{ limit }}{% if filters.tx_type %}&tx_type={{ filters.tx_type }}{% endif %}{% if filters.category %}&category={{ filters.category }}{% endif %}" class="btn btn-ghost btn-sm">Next →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <p>No transactions found. {% if user.role == 'admin' %}Add one to get started.{% endif %}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.role == 'admin' %}
+<!-- Add Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">&times;</button>
+    <h3>Add Transaction</h3>
+    <form method="post" action="/ui/transactions/create">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount</label>
+          <input type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required />
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select name="type" required>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <input type="text" name="category" placeholder="e.g. Salary" required />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" name="date" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" placeholder="Optional notes..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Transaction</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <button class="close-btn" onclick="closeEditModal()">&times;</button>
+    <h3>Edit Transaction</h3>
+    <form method="post" id="editForm" action="">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount</label>
+          <input type="number" name="amount" id="edit_amount" step="0.01" min="0.01" required />
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select name="type" id="edit_type">
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <input type="text" name="category" id="edit_category" required />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" name="date" id="edit_date" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" id="edit_notes"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openModal() { document.getElementById('addModal').classList.add('open'); }
+function closeModal() { document.getElementById('addModal').classList.remove('open'); }
+
+function openEditModal(tx) {
+  document.getElementById('edit_amount').value = tx.amount;
+  document.getElementById('edit_type').value = tx.type;
+  document.getElementById('edit_category').value = tx.category;
+  document.getElementById('edit_date').value = tx.date;
+  document.getElementById('edit_notes').value = tx.notes || '';
+  document.getElementById('editForm').action = '/ui/transactions/' + tx.id + '/edit';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEditModal() { document.getElementById('editModal').classList.remove('open'); }
+
+document.getElementById('addModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditModal();
+});
+</script>
+{% endif %}
+{% endblock %}

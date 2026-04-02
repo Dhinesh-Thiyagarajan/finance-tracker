@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — Finance Tracker{% endblock %}
+
+{% block extra_styles %}
+.page-header { margin-bottom: 1.5rem; }
+.page-header h2 { font-size: 1.5rem; font-weight: 700; }
+.page-header p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+thead th {
+  padding: 0.75rem 1rem; text-align: left;
+  font-size: 0.72rem; font-weight: 500; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 0.75rem 1rem; vertical-align: middle; }
+
+.action-badge {
+  padding: 0.2rem 0.55rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+}
+.action-CREATE { background: #4ade8022; color: var(--income); border: 1px solid #4ade8044; }
+.action-UPDATE { background: #6c63ff22; color: #a78bfa; border: 1px solid #6c63ff44; }
+.action-DELETE { background: #f8717122; color: var(--expense); border: 1px solid #f8717144; }
+.action-ROLE_CHANGE { background: #06b6d422; color: #67e8f9; border: 1px solid #06b6d444; }
+.action-BUDGET { background: #f59e0b22; color: #fcd34d; border: 1px solid #f59e0b44; }
+
+.empty { color: var(--muted); font-size: 0.875rem; text-align: center; padding: 3rem; }
+{% endblock %}
+
+{% block content %}
+<div class="container page-enter">
+  <div class="page-header">
+    <h2>Audit Log</h2>
+    <p>Full history of all admin actions — last 100 entries</p>
+  </div>
+
+  <div class="table-wrap">
+    {% if logs %}
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="color:var(--muted); white-space:nowrap">{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td><strong>{{ log.username }}</strong></td>
+          <td><span class="action-badge action-{{ log.action }}">{{ log.action }}</span></td>
+          <td>{{ log.target }}</td>
+          <td style="color:var(--muted)">{{ log.detail or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No audit entries yet. Actions will appear here as they happen.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

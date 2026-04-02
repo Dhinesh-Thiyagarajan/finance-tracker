@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Finance Tracker{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3248;
+      --accent: #6c63ff;
+      --danger: #f87171;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --income: #4ade80;
+      --expense: #f87171;
+    }
+
+    /* ── Base ── */
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── Page load fade-in ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(108,99,255,0); }
+      50%       { box-shadow: 0 0 16px 4px rgba(108,99,255,0.25); }
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+
+    @keyframes countUp {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* ── Nav ── */
+    .nav {
+      background: rgba(26, 29, 39, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      animation: slideDown 0.4s ease both;
+    }
+
+    .nav-brand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: opacity 0.2s;
+    }
+
+    .nav-brand:hover { opacity: 0.85; }
+
+    .nav-brand svg {
+      transition: transform 0.4s ease;
+    }
+
+    .nav-brand:hover svg { transform: rotate(20deg) scale(1.1); }
+
+    .nav-links { display: flex; align-items: center; gap: 0.25rem; }
+
+    .nav-links a {
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+      position: relative;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 50%;
+      transform: translateX(-50%) scaleX(0);
+      width: 60%;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: transform 0.25s ease;
+    }
+
+    .nav-links a:hover { color: var(--text); background: var(--surface2); }
+    .nav-links a.active { color: var(--text); }
+    .nav-links a.active::after { transform: translateX(-50%) scaleX(1); }
+
+    .nav-user {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    /* ── Badges ── */
+    .badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: transform 0.2s;
+    }
+
+    .badge:hover { transform: scale(1.05); }
+    .badge-admin   { background: #6c63ff22; color: #a78bfa; border: 1px solid #6c63ff44; }
+    .badge-analyst { background: #06b6d422; color: #67e8f9; border: 1px solid #06b6d444; }
+    .badge-viewer  { background: #f59e0b22; color: #fcd34d; border: 1px solid #f59e0b44; }
+
+    /* ── Layout ── */
+    .main-content { flex: 1; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.08);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover::after { opacity: 1; }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 12px rgba(108,99,255,0.3); }
+    .btn-primary:hover { background: #5a52e0; box-shadow: 0 4px 20px rgba(108,99,255,0.45); transform: translateY(-1px); }
+    .btn-danger  { background: #f8717122; color: var(--danger); border: 1px solid #f8717144; }
+    .btn-danger:hover  { background: #f8717133; transform: translateY(-1px); }
+    .btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover   { color: var(--text); border-color: var(--muted); transform: translateY(-1px); }
+    .btn-sm { padding: 0.3rem 0.75rem; font-size: 0.8rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+    }
+
+    .card:hover {
+      border-color: rgba(108,99,255,0.3);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+      transform: translateY(-2px);
+    }
+
+    /* ── Flash messages ── */
+    .flash {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .flash-error   { background: #f8717122; color: var(--danger); border: 1px solid #f8717144; }
+    .flash-success { background: #4ade8022; color: var(--income); border: 1px solid #4ade8044; }
+
+    /* ── Page entry animation ── */
+    .page-enter {
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* ── Stagger children ── */
+    .stagger > * {
+      animation: fadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+    .stagger > *:nth-child(2) { animation-delay: 0.10s; }
+    .stagger > *:nth-child(3) { animation-delay: 0.15s; }
+    .stagger > *:nth-child(4) { animation-delay: 0.20s; }
+    .stagger > *:nth-child(5) { animation-delay: 0.25s; }
+    .stagger > *:nth-child(6) { animation-delay: 0.30s; }
+
+    /* ── Number counter animation ── */
+    .count-anim {
+      animation: countUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* ── Tooltip ── */
+    [data-tip] { position: relative; cursor: default; }
+    [data-tip]::before {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.72rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 50;
+    }
+
+    [data-tip]:hover::before {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      animation: fadeIn 1s ease both;
+    }
+
+    .footer a {
+      color: var(--accent);
+      font-weight: 500;
+      position: relative;
+      transition: color 0.2s;
+    }
+
+    .footer a::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .footer a:hover { color: #a78bfa; }
+    .footer a:hover::after { width: 100%; }
+
+    .footer-heart {
+      display: inline-block;
+      color: var(--expense);
+      animation: heartbeat 1.4s ease infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14%       { transform: scale(1.25); }
+      28%       { transform: scale(1); }
+      42%       { transform: scale(1.15); }
+      56%       { transform: scale(1); }
+    }
+
+    /* ── Ripple on click ── */
+    .ripple {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ripple-effect {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      transform: scale(0);
+      animation: ripple-anim 0.5s linear;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* ── Loading bar ── */
+    #nprogress {
+      position: fixed;
+      top: 0; left: 0;
+      width: 0%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      z-index: 9999;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 8px rgba(108,99,255,0.6);
+    }
+
+    {% block extra_styles %}{% endblock %}
+  </style>
+</head>
+<body>
+  <div id="nprogress"></div>
+
+  {% if request.cookies.get('token') %}
+  <nav class="nav">
+    <a href="/ui/dashboard" class="nav-brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5"/>
+        <path d="M2 12l10 5 10-5"/>
+      </svg>
+      FinanceTracker
+    </a>
+    <div class="nav-links">
+      <a href="/ui/dashboard"    class="{% if active == 'dashboard'    %}active{% endif %}">Dashboard</a>
+      <a href="/ui/transactions" class="{% if active == 'transactions' %}active{% endif %}">Transactions</a>
+      <a href="/ui/insights"     class="{% if active == 'insights'     %}active{% endif %}">Insights</a>
+      {% if user and user.role in ('analyst', 'admin') %}
+      <a href="/ui/reports"      class="{% if active == 'reports'      %}active{% endif %}">Reports</a>
+      {% endif %}
+      {% if user and user.role == 'admin' %}
+      <a href="/ui/budgets"      class="{% if active == 'budgets'      %}active{% endif %}">Budgets</a>
+      <a href="/ui/audit"        class="{% if active == 'audit'        %}active{% endif %}">Audit Log</a>
+      <a href="/ui/users"        class="{% if active == 'users'        %}active{% endif %}">Users</a>
+      {% endif %}
+    </div>
+    <div class="nav-user">
+      {% if user %}
+        <span style="color:var(--muted);font-size:0.85rem">{{ user.username }}</span>
+        <span class="badge badge-{{ user.role }}" data-tip="{{ user.role }} access">{{ user.role }}</span>
+      {% endif %}
+      <a href="/ui/logout" class="btn btn-ghost btn-sm">Logout</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <div class="main-content">
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer class="footer">
+    <span>Made with</span>
+    <span class="footer-heart">♥</span>
+    <span>by</span>
+    <a href="https://dhinesh-azure.vercel.app/" target="_blank" rel="noopener noreferrer">Dhinesh</a>
+  </footer>
+
+  <script>
+    // ── Page load progress bar ──
+    const bar = document.getElementById('nprogress');
+    bar.style.width = '30%';
+    setTimeout(() => { bar.style.width = '70%'; }, 100);
+    window.addEventListener('load', () => {
+      bar.style.width = '100%';
+      setTimeout(() => { bar.style.opacity = '0'; bar.style.transition = 'opacity 0.3s'; }, 300);
+    });
+
+    // ── Ripple effect on buttons ──
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.classList.add('ripple');
+      btn.addEventListener('click', function(e) {
+        const r = document.createElement('span');
+        r.className = 'ripple-effect';
+        const rect = this.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+        this.appendChild(r);
+        setTimeout(() => r.remove(), 500);
+      });
+    });
+
+    // ── Animate numbers counting up ──
+    function animateValue(el, end, duration = 900) {
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      const startTime = performance.now();
+      function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(end * ease);
+        el.textContent = prefix + current.toLocaleString('en-IN') + suffix;
+        if (progress < 1) requestAnimationFrame(update);
+        else el.textContent = prefix + end.toLocaleString('en-IN') + suffix;
+      }
+      requestAnimationFrame(update);
+    }
+
+    // Trigger on elements with data-count
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          const end = parseInt(el.dataset.count, 10);
+          if (!isNaN(end)) animateValue(el, end, 900);
+          observer.unobserve(el);
+        }
+      });
+    }, { threshold: 0.3 });
+
+    document.querySelectorAll('[data-count]').forEach(el => observer.observe(el));
+
+    // ── Stagger cards on scroll ──
+    const cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          entry.target.style.animationDelay = `${i * 0.06}s`;
+          entry.target.classList.add('page-enter');
+          cardObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.card, .stat-card, .budget-card').forEach(el => {
+      el.style.opacity = '0';
+      cardObserver.observe(el);
+    });
+
+    // ── Active nav link highlight on hover ──
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('mouseenter', function() {
+        this.style.transition = 'all 0.2s cubic-bezier(0.34,1.56,0.64,1)';
+      });
+    });
+  </script>
+</body>
+</html>
